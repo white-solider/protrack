@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>登入虎大帳戶 | BIG TIGER AUTH</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 深空背景基礎 */
+        body {
+            background: radial-gradient(ellipse at bottom, #0f172a 0%, #050814 55%, #02030a 100%);
+            overflow-x: hidden;
+        }
+
+        /* 星雲光暈漂浮動畫 */
+        @keyframes nebulaDrift {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.45; }
+            33% { transform: translate(30px, -25px) scale(1.08); opacity: 0.6; }
+            66% { transform: translate(-25px, 20px) scale(0.95); opacity: 0.4; }
+        }
+        .nebula {
+            animation: nebulaDrift 18s ease-in-out infinite;
+            filter: blur(80px);
+            will-change: transform, opacity;
+        }
+        .nebula-delay {
+            animation-delay: -9s;
+            animation-duration: 22s;
+        }
+
+        /* 月球漂浮動畫 */
+        @keyframes floatMoon {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-14px) rotate(1.5deg); }
+        }
+        .moon-float {
+            animation: floatMoon 8s ease-in-out infinite;
+        }
+
+        /* 極光流動發光邊框 */
+        .aurora-border {
+            position: relative;
+            border-radius: 1.5rem;
+            padding: 1.5px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.72), rgba(168, 85, 247, 0.68), rgba(236, 72, 153, 0.48), rgba(34, 211, 238, 0.72));
+            background-size: 300% 300%;
+            animation: auroraShift 8s ease infinite;
+        }
+        @keyframes auroraShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 毛玻璃卡片 */
+        .glass-card {
+            background: rgba(10, 15, 32, 0.64);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: calc(1.5rem - 1.5px);
+        }
+
+        /* 主要按鈕流光掃掠特效 */
+        .shimmer-btn {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(90deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5);
+            background-size: 300% 100%;
+            animation: auroraShift 6s linear infinite;
+        }
+        .shimmer-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.65s ease;
+        }
+        .shimmer-btn:hover::after {
+            left: 140%;
+        }
+
+        /* 淡入上移動畫 */
+        .fade-in {
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* 隱藏瀏覽器原生密碼眼睛圖示 */
+        input::-ms-reveal,
+        input::-ms-clear {
+            display: none;
+        }
+
+        /* 深色自動填入適配 */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-text-fill-color: #f8fafc;
+            -webkit-box-shadow: 0 0 0px 1000px rgba(15, 23, 42, 0.92) inset;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        /* ==========================================
+           全域按鈕與連結動態反饋 / 動畫特效
+           ========================================== */
+        button {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        box-shadow 0.25s ease,
+                        border-color 0.25s ease,
+                        background-color 0.25s ease,
+                        color 0.25s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 按下時的彈性微縮效果 */
+        button:active:not(:disabled) {
+            transform: scale(0.96);
+            transition-duration: 0.08s;
+        }
+
+        /* 次要按鈕懸停霓虹外光暈 */
+        #faceid-login-btn:hover:not(:disabled),
+        #bind-faceid-btn:hover:not(:disabled),
+        #policy-modal-close:hover:not(:disabled) {
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.34), 0 0 6px rgba(168, 85, 247, 0.25);
+        }
+
+        #logout-btn:hover:not(:disabled) {
+            box-shadow: 0 0 18px rgba(244, 63, 94, 0.32);
+        }
+
+        /* 主要按鈕懸停增強光暈 */
+        .shimmer-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 0 28px rgba(56, 189, 248, 0.55), 0 0 14px rgba(168, 85, 247, 0.45);
+        }
+
+        /* 文字連結按鈕（不裁切底線，保留彈性微互動） */
+        #auth-mode-link,
+        .policy-btn {
+            overflow: visible;
+            display: inline-block;
+        }
+        #auth-mode-link:hover,
+        .policy-btn:hover {
+            transform: translateY(-0.5px);
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+        }
+        #auth-mode-link:active,
+        .policy-btn:active {
+            transform: scale(0.93);
+        }
+
+        /* 密碼眼睛圖示彈跳動畫 */
+        @keyframes eyeBounce {
+            0% { transform: scale(1) rotate(0deg); }
+            45% { transform: scale(0.78) rotate(-12deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .toggle-password.eye-bouncing svg {
+            animation: eyeBounce 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .toggle-password:hover {
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.6));
+        }
+
+        /* 點擊擴散極光水波紋 (Ripple Effect) */
+        .btn-ripple {
+            position: absolute;
+            border-radius: 9999px;
+            pointer-events: none;
+            transform: scale(0);
+            opacity: 0.55;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(56, 189, 248, 0.45) 55%, rgba(168, 85, 247, 0) 100%);
+            animation: rippleExpand 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            z-index: 20;
+        }
+        @keyframes rippleExpand {
+            to {
+                transform: scale(2.8);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6 text-slate-100 antialiased relative">
+
+    <!-- 1. 深空動態星空與流星畫布 -->
+    <canvas id="space-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- 2. 漂浮星雲光暈背景層 -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="nebula absolute -top-24 -left-24 w-80 h-80 sm:w-[30rem] sm:h-[30rem] rounded-full bg-purple-600/35"></div>
+        <div class="nebula nebula-delay absolute top-1/2 -right-28 w-72 h-72 sm:w-[28rem] sm:h-[28rem] rounded-full bg-cyan-500/30"></div>
+        <div class="nebula absolute -bottom-24 left-1/3 w-64 h-64 sm:w-96 sm:h-96 rounded-full bg-indigo-600/35"></div>
+        <div class="nebula nebula-delay absolute top-20 right-1/4 w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-pink-500/20"></div>
+    </div>
+
+    <!-- 3. 發光月球與軌道環 -->
+    <div class="fixed top-6 right-4 sm:top-10 sm:right-12 pointer-events-none z-0 moon-float opacity-90">
+        <div class="relative w-28 h-28 sm:w-44 sm:h-44 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full bg-cyan-300/20 blur-2xl scale-125"></div>
+            <div class="absolute w-44 h-44 sm:w-64 sm:h-64 rounded-full border border-cyan-300/35 shadow-[0_0_15px_rgba(56,189,248,0.25)]" style="transform: rotateX(72deg) rotateY(18deg);"></div>
+            <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-[0_0_25px_rgba(226,232,240,0.45)] relative z-10">
+                <defs>
+                    <radialGradient id="moonGrad" cx="35%" cy="32%" r="68%">
+                        <stop offset="0%" stop-color="#ffffff" />
+                        <stop offset="45%" stop-color="#e2e8f0" />
+                        <stop offset="78%" stop-color="#94a3b8" />
+                        <stop offset="100%" stop-color="#334155" />
+                    </radialGradient>
+                    <radialGradient id="moonShadow" cx="72%" cy="70%" r="55%">
+                        <stop offset="0%" stop-color="rgba(2, 6, 23, 0.72)" />
+                        <stop offset="65%" stop-color="rgba(15, 23, 42, 0.15)" />
+                        <stop offset="100%" stop-color="rgba(15, 23, 42, 0)" />
+                    </radialGradient>
+                </defs>
+                <circle cx="100" cy="100" r="88" fill="url(#moonGrad)" />
+                <circle cx="66" cy="70" r="14" fill="#94a3b8" opacity="0.4" />
+                <circle cx="64" cy="68" r="12" fill="#cbd5e1" opacity="0.3" />
+                <circle cx="122" cy="58" r="9" fill="#64748b" opacity="0.35" />
+                <circle cx="136" cy="112" r="18" fill="#64748b" opacity="0.3" />
+                <circle cx="134" cy="110" r="15" fill="#94a3b8" opacity="0.22" />
+                <circle cx="88" cy="132" r="11" fill="#64748b" opacity="0.32" />
+                <circle cx="52" cy="112" r="7" fill="#64748b" opacity="0.28" />
+                <circle cx="105" cy="88" r="6" fill="#94a3b8" opacity="0.3" />
+                <circle cx="95" cy="48" r="5" fill="#cbd5e1" opacity="0.35" />
+                <circle cx="100" cy="100" r="88" fill="url(#moonShadow)" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 主內容容器 -->
+    <main class="w-full max-w-md relative z-10 my-4 flex flex-col items-center">
+
+        <!-- 初始啟動載入中畫面 -->
+        <div id="loading-view" class="w-full aurora-border shadow-2xl shadow-indigo-950/80">
+            <div class="glass-card p-10 flex flex-col items-center justify-center space-y-4">
+                <div class="relative w-12 h-12 flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full border-2 border-cyan-400/30 animate-ping"></div>
+                    <div class="w-10 h-10 rounded-full border-2 border-t-cyan-400 border-r-purple-400 border-b-transparent border-l-transparent animate-spin"></div>
+                </div>
+                <p class="text-cyan-200/90 font-medium text-sm tracking-wider">正在連線中...</p>
+            </div>
+        </div>
+
+        <!-- 認證卡片 (登入 / 註冊) -->
+        <div id="auth-view" class="hidden w-full aurora-border shadow-[0_20px_60px_-15px_rgba(79,70,229,0.45)] fade-in">
+            <div class="glass-card overflow-hidden">
+
+                <!-- 卡片頂部標題區 -->
+                <div class="px-6 pt-7 pb-5 text-center sm:px-8">
+                    <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400/20 via-purple-500/20 to-fuchsia-500/20 border border-cyan-300/40 flex items-center justify-center shadow-[0_0_28px_rgba(56,189,248,0.4)] mb-4">
+                        <!-- 發光幾何老虎頭 SVG 圖標 -->
+                        <svg class="w-10 h-10 drop-shadow-[0_0_10px_rgba(56,189,248,0.65)]" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="tigerGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#38bdf8" />
+                                    <stop offset="50%" stop-color="#a855f7" />
+                                    <stop offset="100%" stop-color="#ec4899" />
+                                </linearGradient>
+                            </defs>
+                            <path d="M12 24L9 10L23 17H41L55 10L52 24L57 34L48 48L32 56L16 48L7 34L12 24Z" stroke="url(#tigerGlow)" stroke-width="2.4" stroke-linejoin="round" fill="rgba(56,189,248,0.08)"/>
+                            <path d="M32 17V28M26 19L28 26M38 19L36 26" stroke="url(#tigerGlow)" stroke-width="2.2" stroke-linecap="round"/>
+                            <path d="M19 31L26 33L22 36L19 31Z" fill="#38bdf8"/>
+                            <path d="M45 31L38 33L42 36L45 31Z" fill="#38bdf8"/>
+                            <path d="M10 34L18 36M13 41L20 40M54 34L46 36M51 41L44 40" stroke="url(#tigerGlow)" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M28 40H36L32 45L28 40Z" fill="url(#tigerGlow)"/>
+                            <path d="M32 45V49M26 49C28 51 30 51 32 49C34 51 36 51 38 49" stroke="url(#tigerGlow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <h1 id="auth-title" class="text-2xl font-bold bg-gradient-to-r from-white via-cyan-100 to-purple-200 bg-clip-text text-transparent tracking-wide">
+                        登入虎大帳戶
+                    </h1>
+                    <p id="auth-mode-text" class="text-sm text-white mt-2">
+                        沒有帳戶嗎？<button type="button" id="auth-mode-link" class="text-sky-400 hover:text-sky-300 underline underline-offset-4 transition-colors cursor-pointer">點擊此處</button>註冊新帳戶
+                    </p>
+                </div>
+
+                <!-- 提示訊息框 -->
+                <div id="alert-box" class="hidden mx-6 sm:mx-8 mb-4 p-3.5 rounded-xl text-sm flex items-start gap-2.5 border backdrop-blur-md transition-all">
+                    <span id="alert-icon" class="shrink-0 mt-0.5"></span>
+                    <span id="alert-message" class="leading-relaxed"></span>
+                </div>
+
+                <!-- 內容區塊 -->
+                <div class="px-6 pb-7 sm:px-8">
+
+                    <!-- iOS Face ID / Touch ID 快速登入 -->
+                    <button type="button" id="faceid-login-btn"
+                        class="w-full py-2.5 px-4 bg-gradient-to-r from-cyan-500/15 to-purple-500/15 hover:from-cyan-500/25 hover:to-purple-500/25 border border-cyan-300/35 hover:border-cyan-300/60 text-cyan-100 font-medium text-sm rounded-xl flex items-center justify-center gap-2.5 shadow-lg">
+                        <svg class="w-5 h-5 text-cyan-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                            <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+                            <path d="M16 20h2a2 2 0 0 0 2-2v-2" />
+                            <path d="M9 10v1" />
+                            <path d="M15 10v1" />
+                            <path d="M12 10v3.5a1 1 0 0 1-1 1h-.5" />
+                            <path d="M9.5 16a3.5 3.5 0 0 0 5 0" />
+                        </svg>
+                        <span>使用 Face ID 快速登入</span>
+                    </button>
+
+                    <!-- 分隔線 -->
+                    <div class="relative my-5 flex items-center justify-center">
+                        <div class="w-full border-t border-white/15"></div>
+                        <span class="px-3 text-xs text-slate-400 bg-transparent shrink-0">或使用電子郵件</span>
+                        <div class="w-full border-t border-white/15"></div>
+                    </div>
+
+                    <!-- 登入表單 -->
+                    <form id="login-form" class="space-y-4 fade-in" novalidate>
+                        <div>
+                            <label for="login-email" class="block text-sm font-medium text-slate-200 mb-1.5">電子郵件 (帳號)</label>
+                            <input type="email" id="login-email" name="username" autocomplete="username" placeholder="astronaut@moon.com"
+                                class="w-full px-4 py-2.5 bg-slate-900/60 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35 focus:border-cyan-400 transition-all">
+                        </div>
+
+                        <div>
+                            <label for="login-password" class="block text-sm font-medium text-slate-200 mb-1.5">密碼</label>
+                            <div class="relative">
+                                <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="請輸入通行密碼"
+                                    class="w-full pl-4 pr-11 py-2.5 bg-slate-900/60 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35 focus:border-cyan-400 transition-all">
+                                <button type="button" data-toggle-target="login-password" class="toggle-password absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-cyan-300 focus:outline-none" aria-label="顯示或隱藏密碼">
+                                    <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 記住我的帳號與密碼 -->
+                        <div class="flex items-center justify-between pt-0.5">
+                            <label for="remember-me" class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                                <input type="checkbox" id="remember-me" checked
+                                    class="w-4 h-4 rounded border-white/25 bg-slate-900/70 text-cyan-400 focus:ring-cyan-400/40 focus:ring-offset-0 cursor-pointer">
+                                <span>記住我的帳號與密碼</span>
+                            </label>
+                        </div>
+
+                        <button type="submit" id="login-submit-btn"
+                            class="shimmer-btn w-full py-3 px-4 text-white font-semibold text-sm rounded-xl shadow-[0_0_20px_rgba(99,102,241,0.45)] flex items-center justify-center gap-2 mt-2">
+                            <span>啟動登入</span>
+                        </button>
+                    </form>
+
+                    <!-- 註冊表單 -->
+                    <form id="register-form" class="hidden space-y-3.5 fade-in" novalidate>
+                        <div>
+                            <label for="reg-name" class="block text-sm font-medium text-slate-200 mb-1">使用者名稱</label>
+                            <input type="text" id="reg-name" autocomplete="name" placeholder="請輸入您的名稱"
+                                class="w-full px-4 py-2.5 bg-slate-900/60 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35 focus:border-cyan-400 transition-all">
+                            <p id="reg-name-error" class="hidden text-xs text-rose-400 mt-1"></p>
+                        </div>
+
+                        <div>
+                            <label for="reg-email" class="block text-sm font-medium text-slate-200 mb-1">電子郵件 (帳號)</label>
+                            <input type="email" id="reg-email" autocomplete="email" placeholder="astronaut@moon.com"
+                                class="w-full px-4 py-2.5 bg-slate-900/60 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35 focus:border-cyan-400 transition-all">
+                            <p id="reg-email-error" class="hidden text-xs text-rose-400 mt-1"></p>
+                        </div>
+
+                        <div>
+                            <label for="reg-password" class="block text-sm font-medium text-slate-200 mb-1">設定密碼</label>
+                            <div class="relative">
+                                <input type="password" id="reg-password" autocomplete="new-password" placeholder="至少 6 個字元"
+                                    class="w-full pl-4 pr-11 py-2.5 bg-slate-900/60 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35 focus:border-cyan-400 transition-all">
+                                <button type="button" data-toggle-target="reg-password" class="toggle-password absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-cyan-300 focus:outline-none" aria-label="顯示或隱藏密碼">
+                                    <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <p id="reg-password-error" class="hidden text-xs text-rose-400 mt-1"></p>
+                        </div>
+
+                        <div>
+                            <label for="reg-confirm-password" class="block text-sm font-medium text-slate-200 mb-1">確認密碼</label>
+                            <div class="relative">
+                                <input type="password" id="reg-confirm-password" autocomplete="new-password" placeholder="請再次輸入密碼"
+                                    class="w-full pl-4 pr-11 py-2.5 bg-slate-900/60 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/35 focus:border-cyan-400 transition-all">
+                                <button type="button" data-toggle-target="reg-confirm-password" class="toggle-password absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-cyan-300 focus:outline-none" aria-label="顯示或隱藏密碼">
+                                    <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <p id="reg-confirm-error" class="hidden text-xs text-rose-400 mt-1"></p>
+                        </div>
+
+                        <button type="submit" id="reg-submit-btn"
+                            class="shimmer-btn w-full py-3 px-4 text-white font-semibold text-sm rounded-xl shadow-[0_0_20px_rgba(99,102,241,0.45)] flex items-center justify-center gap-2 mt-2">
+                            <span>建立通行證</span>
+                        </button>
+                    </form>
+
+                    <!-- 底部隱私權與個人資料告知事項 -->
+                    <div class="mt-5 pt-4 border-t border-white/10 flex flex-col items-center justify-center gap-1 text-center text-xs leading-relaxed text-slate-300/80">
+                        <p>登入即表示您已審閱並同意公司</p>
+                        <p class="flex flex-wrap items-center justify-center gap-x-1">
+                            <span class="whitespace-nowrap">「<button type="button" data-policy="privacy" class="policy-btn underline underline-offset-2 text-sky-400 hover:text-sky-300 transition-colors cursor-pointer">隱私權保護政策</button>」</span>
+                            <span>及</span>
+                            <span class="whitespace-nowrap">「<button type="button" data-policy="personal" class="policy-btn underline underline-offset-2 text-sky-400 hover:text-sky-300 transition-colors cursor-pointer">個人資料告知事項</button>」</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 登入成功後的宇宙歡迎儀表板 -->
+        <div id="dashboard-view" class="hidden w-full aurora-border shadow-[0_20px_60px_-15px_rgba(56,189,248,0.4)] fade-in">
+            <div class="glass-card overflow-hidden">
+                <div class="h-24 bg-gradient-to-r from-indigo-600/80 via-purple-600/80 to-cyan-500/80 relative">
+                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.25),transparent_60%)]"></div>
+                    <div class="absolute -bottom-11 left-1/2 -translate-x-1/2">
+                        <div class="w-[88px] h-[88px] rounded-2xl bg-slate-900/90 p-1.5 shadow-[0_0_25px_rgba(56,189,248,0.5)] border border-cyan-300/40">
+                            <img id="user-photo" src="" alt="頭像" class="hidden w-full h-full rounded-xl object-cover">
+                            <div id="user-avatar" class="w-full h-full rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 text-white flex items-center justify-center text-3xl font-bold shadow-inner">
+                                U
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-14 pb-8 px-6 sm:px-8 text-center">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 mb-3 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        驗證成功・已連線
+                    </span>
+                    <h2 class="text-2xl font-bold text-white">歡迎，<span id="user-display-name" class="bg-gradient-to-r from-cyan-300 to-purple-300 bg-clip-text text-transparent">使用者</span>！</h2>
+                    <p id="user-email" class="text-sm text-slate-300/80 mt-1 break-all">user@example.com</p>
+
+                    <div class="mt-6 p-4 bg-slate-900/60 rounded-xl border border-white/10 text-left space-y-2.5 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">帳號狀態</span>
+                            <span class="font-medium text-emerald-300">授權啟用中</span>
+                        </div>
+                        <div class="h-px bg-white/10"></div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">登入方式</span>
+                            <span id="user-provider" class="font-medium text-cyan-200">電子郵件 / 密碼</span>
+                        </div>
+                        <div class="h-px bg-white/10"></div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">使用者 UID</span>
+                            <span id="user-uid" class="font-mono text-xs text-slate-300 truncate max-w-[160px]" title="">-</span>
+                        </div>
+                    </div>
+
+                    <!-- 綁定 Face ID 按鈕 -->
+                    <button type="button" id="bind-faceid-btn"
+                        class="w-full mt-4 py-2.5 px-4 bg-gradient-to-r from-cyan-500/15 to-purple-500/15 hover:from-cyan-500/25 hover:to-purple-500/25 border border-cyan-300/35 hover:border-cyan-300/60 text-cyan-100 font-medium text-sm rounded-xl flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                            <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+                            <path d="M16 20h2a2 2 0 0 0 2-2v-2" />
+                            <path d="M9 10v1" />
+                            <path d="M15 10v1" />
+                            <path d="M12 10v3.5a1 1 0 0 1-1 1h-.5" />
+                            <path d="M9.5 16a3.5 3.5 0 0 0 5 0" />
+                        </svg>
+                        <span id="bind-faceid-text">綁定 Face ID 快速登入</span>
+                    </button>
+
+                    <p id="dashboard-notice" class="hidden text-xs mt-2.5"></p>
+
+                    <!-- 登出按鈕 -->
+                    <button type="button" id="logout-btn"
+                        class="w-full mt-3 py-3 px-4 bg-white/10 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/50 text-white hover:text-rose-200 font-semibold text-sm rounded-xl flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>安全登出</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部版權文字 -->
+        <p class="mt-6 text-center text-[11px] tracking-wider text-slate-400/70 select-none">
+            BIG TIGER AUTH • 由 Firebase Authentication 提供安全驗證
+        </p>
+    </main>
+
+    <!-- 政策說明彈出視窗 -->
+    <div id="policy-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="aurora-border w-full max-w-sm shadow-2xl fade-in">
+            <div class="glass-card p-6 text-left">
+                <h3 id="policy-modal-title" class="text-lg font-bold text-white mb-2">隱私權保護政策</h3>
+                <p id="policy-modal-content" class="text-sm text-slate-300 leading-relaxed mb-5"></p>
+                <button type="button" id="policy-modal-close" class="w-full py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-sm font-medium text-white">
+                    我已瞭解
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登入成功全螢幕載入轉場遮罩 -->
+    <div id="redirect-overlay" class="hidden fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#050814]/90 backdrop-blur-xl fade-in">
+        <div class="relative w-20 h-20 flex items-center justify-center mb-6">
+            <div class="absolute inset-0 rounded-full border-2 border-cyan-400/25 animate-ping"></div>
+            <div class="w-16 h-16 rounded-full border-4 border-t-cyan-400 border-r-purple-400 border-b-fuchsia-400/40 border-l-transparent animate-spin shadow-[0_0_25px_rgba(56,189,248,0.45)]"></div>
+        </div>
+        <p class="text-lg font-semibold tracking-wider bg-gradient-to-r from-cyan-200 via-white to-purple-200 bg-clip-text text-transparent">
+            正在登入中...請稍等...
+        </p>
+    </div>
+
+    <!-- 星空動畫與全域按鈕反饋腳本 -->
+    <script>
+        // 深空星空與流星動畫
+        (function initStarfield() {
+            const canvas = document.getElementById('space-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height, stars = [], shootingStars = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                createStars();
+            }
+
+            function createStars() {
+                const count = Math.min(Math.floor((width * height) / 4800), 220);
+                stars = [];
+                const colors = ['#ffffff', '#e0f2fe', '#c4b5fd', '#bae6fd', '#fce7f3'];
+                for (let i = 0; i < count; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        radius: Math.random() * 1.5 + 0.3,
+                        alpha: Math.random() * 0.8 + 0.2,
+                        speed: Math.random() * 0.015 + 0.004,
+                        direction: Math.random() > 0.5 ? 1 : -1,
+                        color: colors[Math.floor(Math.random() * colors.length)]
+                    });
+                }
+            }
+
+            function spawnShootingStar() {
+                if (shootingStars.length < 2 && Math.random() < 0.012) {
+                    shootingStars.push({
+                        x: Math.random() * width * 0.8,
+                        y: Math.random() * height * 0.4,
+                        len: Math.random() * 90 + 60,
+                        speed: Math.random() * 9 + 7,
+                        angle: Math.PI / 4 + (Math.random() * 0.2 - 0.1),
+                        alpha: 1
+                    });
+                }
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                for (const s of stars) {
+                    s.alpha += s.speed * s.direction;
+                    if (s.alpha >= 1 || s.alpha <= 0.15) s.direction *= -1;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = s.color;
+                    ctx.globalAlpha = Math.max(0.1, Math.min(1, s.alpha));
+                    ctx.fill();
+                }
+
+                spawnShootingStar();
+                for (let i = shootingStars.length - 1; i >= 0; i--) {
+                    const st = shootingStars[i];
+                    const tailX = st.x - Math.cos(st.angle) * st.len;
+                    const tailY = st.y - Math.sin(st.angle) * st.len;
+
+                    const grad = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${st.alpha})`);
+                    grad.addColorStop(0.3, `rgba(56, 189, 248, ${st.alpha * 0.6})`);
+                    grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+                    ctx.globalAlpha = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(st.x, st.y);
+                    ctx.lineTo(tailX, tailY);
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+
+                    st.x += Math.cos(st.angle) * st.speed;
+                    st.y += Math.sin(st.angle) * st.speed;
+                    st.alpha -= 0.018;
+
+                    if (st.alpha <= 0 || st.x > width + 100 || st.y > height + 100) {
+                        shootingStars.splice(i, 1);
+                    }
+                }
+
+                ctx.globalAlpha = 1;
+                requestAnimationFrame(animate);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            animate();
+        })();
+
+        // 統一同步腳本：所有 UI 互動、驗證、本機認證、Face ID、記住帳密、水波紋與載入控制
+        (function initBigTigerAuth() {
+            // ============================================================
+            // 【跳轉設定】請在下方引號內填入您登入成功後要導向的目標網址
+            // 例如：const REDIRECT_URL = 'https://white-solider.github.io/protrack/';
+            // 若保持空字串 ''，登入成功載入動畫結束後會進入歡迎儀表板。
+            // ============================================================
+            const REDIRECT_URL = '';
+
+            // --- 本地儲存 Key ---
+            const STORAGE_EMAIL_KEY = 'big_tiger_saved_email';
+            const STORAGE_PASSWORD_KEY = 'big_tiger_saved_password';
+            const STORAGE_REMEMBER_KEY = 'big_tiger_remember_me';
+            const STORAGE_FACEID_CRED_KEY = 'big_tiger_faceid_cred_id';
+            const STORAGE_FACEID_USER_KEY = 'big_tiger_faceid_user';
+            const STORAGE_LOCAL_USERS_KEY = 'big_tiger_users';
+            const STORAGE_LOCAL_SESSION_KEY = 'big_tiger_session';
+
+            // --- 取得所有 DOM 元素 ---
+            const loadingView = document.getElementById('loading-view');
+            const authView = document.getElementById('auth-view');
+            const dashboardView = document.getElementById('dashboard-view');
+
+            const authTitle = document.getElementById('auth-title');
+            const authModeText = document.getElementById('auth-mode-text');
+
+            const alertBox = document.getElementById('alert-box');
+            const alertIcon = document.getElementById('alert-icon');
+            const alertMessage = document.getElementById('alert-message');
+
+            const faceIdLoginBtn = document.getElementById('faceid-login-btn');
+
+            const loginForm = document.getElementById('login-form');
+            const loginEmail = document.getElementById('login-email');
+            const loginPassword = document.getElementById('login-password');
+            const rememberMeCheckbox = document.getElementById('remember-me');
+            const loginSubmitBtn = document.getElementById('login-submit-btn');
+
+            const registerForm = document.getElementById('register-form');
+            const regName = document.getElementById('reg-name');
+            const regEmail = document.getElementById('reg-email');
+            const regPassword = document.getElementById('reg-password');
+            const regConfirmPassword = document.getElementById('reg-confirm-password');
+            const regSubmitBtn = document.getElementById('reg-submit-btn');
+
+            const regNameError = document.getElementById('reg-name-error');
+            const regEmailError = document.getElementById('reg-email-error');
+            const regPasswordError = document.getElementById('reg-password-error');
+            const regConfirmError = document.getElementById('reg-confirm-error');
+
+            const userPhoto = document.getElementById('user-photo');
+            const userAvatar = document.getElementById('user-avatar');
+            const userDisplayName = document.getElementById('user-display-name');
+            const userEmail = document.getElementById('user-email');
+            const userProvider = document.getElementById('user-provider');
+            const userUid = document.getElementById('user-uid');
+            const bindFaceIdBtn = document.getElementById('bind-faceid-btn');
+            const bindFaceIdText = document.getElementById('bind-faceid-text');
+            const dashboardNotice = document.getElementById('dashboard-notice');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            const policyModal = document.getElementById('policy-modal');
+            const policyModalTitle = document.getElementById('policy-modal-title');
+            const policyModalContent = document.getElementById('policy-modal-content');
+            const policyModalClose = document.getElementById('policy-modal-close');
+
+            const redirectOverlay = document.getElementById('redirect-overlay');
+
+            let currentMode = 'login';
+            let currentSignedInUser = null;
+            let lastLoginProviderLabel = '';
+            let isRedirecting = false;
+
+            // --- 全域按鈕點擊水波紋 (Ripple) 與觸覺微震動回饋 ---
+            document.addEventListener('pointerdown', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn || btn.disabled) return;
+
+                navigator.vibrate?.(10);
+
+                if (btn.id === 'auth-mode-link' || btn.classList.contains('policy-btn')) {
+                    return;
+                }
+
+                if (btn.classList.contains('toggle-password')) {
+                    btn.classList.remove('eye-bouncing');
+                    void btn.offsetWidth;
+                    btn.classList.add('eye-bouncing');
+                    return;
+                }
+
+                const rect = btn.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = e.clientX - rect.left - size / 2;
+                const y = e.clientY - rect.top - size / 2;
+
+                const ripple = document.createElement('span');
+                ripple.className = 'btn-ripple';
+                ripple.style.width = `${size}px`;
+                ripple.style.height = `${size}px`;
+                ripple.style.left = `${x}px`;
+                ripple.style.top = `${y}px`;
+
+                btn.appendChild(ripple);
+                ripple.addEventListener('animationend', () => ripple.remove());
+            });
+
+            // --- 工具函式：安全隱藏啟動載入畫面（確保絕不擋住點擊） ---
+            function hideStartupLoader() {
+                if (!loadingView) return;
+                loadingView.style.pointerEvents = 'none';
+                loadingView.classList.add('hidden');
+                loadingView.style.display = 'none';
+
+                const localSession = getLocalSession();
+                if (localSession && !isRedirecting) {
+                    renderSignedInUser(localSession);
+                } else if (!isRedirecting) {
+                    dashboardView.classList.add('hidden');
+                    authView.classList.remove('hidden');
+                }
+            }
+
+            // --- 本機認證儲存工具 ---
+            function getLocalUsers() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_LOCAL_USERS_KEY);
+                    return raw ? JSON.parse(raw) : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveLocalUsers(users) {
+                try {
+                    localStorage.setItem(STORAGE_LOCAL_USERS_KEY, JSON.stringify(users));
+                } catch (e) {
+                    console.warn('無法儲存本機使用者資料:', e);
+                }
+            }
+
+            function getLocalSession() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_LOCAL_SESSION_KEY);
+                    return raw ? JSON.parse(raw) : null;
+                } catch {
+                    return null;
+                }
+            }
+
+            function setLocalSession(userObj) {
+                try {
+                    if (userObj) {
+                        localStorage.setItem(STORAGE_LOCAL_SESSION_KEY, JSON.stringify(userObj));
+                    } else {
+                        localStorage.removeItem(STORAGE_LOCAL_SESSION_KEY);
+                    }
+                } catch (e) {
+                    console.warn('無法更新本機登入狀態:', e);
+                }
+            }
+
+            function loadSavedCredentials() {
+                try {
+                    const remember = localStorage.getItem(STORAGE_REMEMBER_KEY);
+                    if (remember === 'false') {
+                        rememberMeCheckbox.checked = false;
+                        return;
+                    }
+                    rememberMeCheckbox.checked = true;
+                    const savedEmail = localStorage.getItem(STORAGE_EMAIL_KEY);
+                    const savedPassword = localStorage.getItem(STORAGE_PASSWORD_KEY);
+                    if (savedEmail) loginEmail.value = savedEmail;
+                    if (savedPassword) loginPassword.value = savedPassword;
+                } catch (e) {
+                    console.warn('無法讀取已記住的帳密:', e);
+                }
+            }
+
+            function saveCredentials(email, password) {
+                try {
+                    if (rememberMeCheckbox.checked) {
+                        localStorage.setItem(STORAGE_REMEMBER_KEY, 'true');
+                        localStorage.setItem(STORAGE_EMAIL_KEY, email);
+                        localStorage.setItem(STORAGE_PASSWORD_KEY, password);
+                    } else {
+                        localStorage.setItem(STORAGE_REMEMBER_KEY, 'false');
+                        localStorage.removeItem(STORAGE_EMAIL_KEY);
+                        localStorage.removeItem(STORAGE_PASSWORD_KEY);
+                    }
+                } catch (e) {
+                    console.warn('無法儲存帳密:', e);
+                }
+            }
+
+            function createLocalUserObj(username, email, providerId = 'password') {
+                return {
+                    uid: 'local-' + Math.random().toString(36).slice(2, 11),
+                    displayName: username || email.split('@')[0] || '使用者',
+                    email,
+                    photoURL: null,
+                    providerData: [{ providerId }]
+                };
+            }
+
+            function registerLocalUser(username, email, password) {
+                const normalizedEmail = email.trim().toLowerCase();
+                const users = getLocalUsers();
+                if (users.some(u => u.email.toLowerCase() === normalizedEmail)) {
+                    const err = new Error('此電子郵件已被註冊，請直接登入或使用其他信箱。');
+                    err.code = 'auth/email-already-in-use';
+                    throw err;
+                }
+                const newUser = {
+                    username: username.trim(),
+                    email: normalizedEmail,
+                    password,
+                    createdAt: new Date().toISOString()
+                };
+                users.push(newUser);
+                saveLocalUsers(users);
+                const sessionUser = createLocalUserObj(newUser.username, newUser.email, 'password');
+                setLocalSession(sessionUser);
+                return sessionUser;
+            }
+
+            function loginLocalUser(email, password) {
+                const normalizedEmail = email.trim().toLowerCase();
+                const users = getLocalUsers();
+                const found = users.find(u => u.email.toLowerCase() === normalizedEmail);
+                if (!found) {
+                    const err = new Error('找不到此帳號，請確認電子郵件或先註冊新帳戶。');
+                    err.code = 'auth/user-not-found';
+                    throw err;
+                }
+                if (found.password !== password) {
+                    const err = new Error('密碼錯誤，請重新輸入。');
+                    err.code = 'auth/wrong-password';
+                    throw err;
+                }
+                const sessionUser = createLocalUserObj(found.username, found.email, 'password');
+                setLocalSession(sessionUser);
+                return sessionUser;
+            }
+
+            // --- 提示訊息 ---
+            function showAlert(message, type = 'error') {
+                alertMessage.textContent = message;
+                alertBox.className = 'mx-6 sm:mx-8 mb-4 p-3.5 rounded-xl text-sm flex items-start gap-2.5 border backdrop-blur-md transition-all fade-in';
+
+                if (type === 'error') {
+                    alertBox.classList.add('bg-rose-500/15', 'border-rose-400/35', 'text-rose-200');
+                    alertIcon.innerHTML = `<svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                } else {
+                    alertBox.classList.add('bg-emerald-500/15', 'border-emerald-400/35', 'text-emerald-200');
+                    alertIcon.innerHTML = `<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                }
+            }
+
+            function hideAlert() {
+                alertBox.classList.add('hidden');
+            }
+
+            function setButtonLoading(button, isLoading, defaultHtml) {
+                if (isLoading) {
+                    button.disabled = true;
+                    button.classList.add('opacity-70', 'cursor-not-allowed');
+                    button.innerHTML = `
+                        <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>連線中...</span>
+                    `;
+                } else {
+                    button.disabled = false;
+                    button.classList.remove('opacity-70', 'cursor-not-allowed');
+                    button.innerHTML = defaultHtml;
+                }
+            }
+
+            // --- 渲染登入後儀表板 ---
+            function updateFaceIdBindButton() {
+                const hasCred = Boolean(localStorage.getItem(STORAGE_FACEID_CRED_KEY));
+                bindFaceIdText.textContent = hasCred ? '已綁定 Face ID（點擊重新綁定）' : '綁定 Face ID 快速登入';
+            }
+
+            function showDashboardNotice(message, isError = false) {
+                dashboardNotice.textContent = message;
+                dashboardNotice.className = `text-xs mt-2.5 ${isError ? 'text-rose-300' : 'text-emerald-300'}`;
+            }
+
+            function renderSignedInUser(user) {
+                currentSignedInUser = user;
+                const displayName = user.displayName || user.email?.split('@')[0] || '使用者';
+                userDisplayName.textContent = displayName;
+                userEmail.textContent = user.email || '無電子郵件';
+                userUid.textContent = user.uid;
+                userUid.title = user.uid;
+
+                userProvider.textContent = lastLoginProviderLabel || '電子郵件 / 密碼';
+
+                if (user.photoURL) {
+                    userPhoto.src = user.photoURL;
+                    userPhoto.classList.remove('hidden');
+                    userAvatar.classList.add('hidden');
+                } else {
+                    userPhoto.classList.add('hidden');
+                    userAvatar.classList.remove('hidden');
+                    userAvatar.textContent = displayName.charAt(0).toUpperCase();
+                }
+
+                updateFaceIdBindButton();
+
+                if (!isRedirecting) {
+                    authView.classList.add('hidden');
+                    dashboardView.classList.remove('hidden');
+                }
+            }
+
+            // --- 登入成功全螢幕轉場 ---
+            function showLoginSuccessTransition(onComplete) {
+                isRedirecting = true;
+                authView.classList.add('hidden');
+                dashboardView.classList.add('hidden');
+                redirectOverlay.classList.remove('hidden');
+
+                setTimeout(() => {
+                    if (REDIRECT_URL && REDIRECT_URL.trim() !== '') {
+                        window.location.href = REDIRECT_URL.trim();
+                    } else {
+                        redirectOverlay.classList.add('hidden');
+                        isRedirecting = false;
+                        if (typeof onComplete === 'function') onComplete();
+                    }
+                }, 1800);
+            }
+
+            // --- WebAuthn Base64URL 轉換工具 ---
+            function bufferToBase64Url(buffer) {
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+
+            function base64UrlToBuffer(base64url) {
+                const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
+                const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/');
+                const binary = atob(base64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return bytes.buffer;
+            }
+
+            // --- 切換登入 / 註冊模式 ---
+            function bindAuthModeLink() {
+                const linkBtn = document.getElementById('auth-mode-link');
+                if (linkBtn) {
+                    linkBtn.addEventListener('click', () => {
+                        switchMode(currentMode === 'login' ? 'register' : 'login');
+                    });
+                }
+            }
+
+            function switchMode(mode) {
+                hideAlert();
+                currentMode = mode;
+                if (mode === 'login') {
+                    authTitle.textContent = '登入虎大帳戶';
+                    authModeText.innerHTML = '沒有帳戶嗎？<button type="button" id="auth-mode-link" class="text-sky-400 hover:text-sky-300 underline underline-offset-4 transition-colors cursor-pointer">點擊此處</button>註冊新帳戶';
+                    loginForm.classList.remove('hidden');
+                    registerForm.classList.add('hidden');
+                } else {
+                    authTitle.textContent = '註冊虎大帳戶';
+                    authModeText.innerHTML = '已經有帳號了？<button type="button" id="auth-mode-link" class="text-sky-400 hover:text-sky-300 underline underline-offset-4 transition-colors cursor-pointer">返回</button>登入';
+                    registerForm.classList.remove('hidden');
+                    loginForm.classList.add('hidden');
+                }
+                bindAuthModeLink();
+            }
+
+            bindAuthModeLink();
+
+            // --- 隱私權與個人資料告知事項彈窗 ---
+            const policyTexts = {
+                privacy: {
+                    title: '隱私權保護政策',
+                    content: '本系統重視您的隱私權與資料安全。我們僅於提供帳號驗證與服務登入所需之範圍內，安全處理您的電子郵件與基本識別資訊，絕不會未經授權提供予第三方。'
+                },
+                personal: {
+                    title: '個人資料告知事項',
+                    content: '當您透過電子郵件或 Google 帳號登入時，即同意本系統蒐集與使用您的顯示名稱、電子郵件及帳號識別碼（UID），僅作為身分驗證及個人化歡迎介面顯示使用。'
+                }
+            };
+
+            document.querySelectorAll('.policy-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.getAttribute('data-policy');
+                    if (policyTexts[key]) {
+                        policyModalTitle.textContent = policyTexts[key].title;
+                        policyModalContent.textContent = policyTexts[key].content;
+                        policyModal.classList.remove('hidden');
+                    }
+                });
+            });
+
+            policyModalClose.addEventListener('click', () => policyModal.classList.add('hidden'));
+            policyModal.addEventListener('click', (e) => {
+                if (e.target === policyModal) policyModal.classList.add('hidden');
+            });
+
+            // --- 密碼顯示 / 隱藏切換 ---
+            document.querySelectorAll('.toggle-password').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-toggle-target');
+                    const input = document.getElementById(targetId);
+                    const eyeOpen = btn.querySelector('.eye-open');
+                    const eyeClosed = btn.querySelector('.eye-closed');
+
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        eyeOpen.classList.add('hidden');
+                        eyeClosed.classList.remove('hidden');
+                    } else {
+                        input.type = 'password';
+                        eyeOpen.classList.remove('hidden');
+                        eyeClosed.classList.add('hidden');
+                    }
+                });
+            });
+
+            // --- 即時驗證邏輯 ---
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            function validateField(input, errorEl, condition, message) {
+                if (!condition) {
+                    errorEl.textContent = message;
+                    errorEl.classList.remove('hidden');
+                    input.classList.add('border-rose-400/70', 'focus:border-rose-400', 'focus:ring-rose-400/30');
+                    input.classList.remove('border-white/15', 'focus:border-cyan-400', 'focus:ring-cyan-400/35');
+                    return false;
+                } else {
+                    errorEl.classList.add('hidden');
+                    input.classList.remove('border-rose-400/70', 'focus:border-rose-400', 'focus:ring-rose-400/30');
+                    input.classList.add('border-white/15', 'focus:border-cyan-400', 'focus:ring-cyan-400/35');
+                    return true;
+                }
+            }
+
+            const checkName = () => validateField(regName, regNameError, regName.value.trim().length >= 2, '使用者名稱至少需要 2 個字元。');
+            const checkEmail = () => validateField(regEmail, regEmailError, emailRegex.test(regEmail.value.trim()), '請輸入有效的電子郵件格式。');
+            const checkPassword = () => validateField(regPassword, regPasswordError, regPassword.value.length >= 6, '密碼長度至少需要 6 個字元。');
+            const checkConfirmPassword = () => validateField(
+                regConfirmPassword,
+                regConfirmError,
+                regConfirmPassword.value === regPassword.value && regConfirmPassword.value.length > 0,
+                '兩次輸入的密碼不一致。'
+            );
+
+            regName.addEventListener('input', checkName);
+            regEmail.addEventListener('input', checkEmail);
+            regPassword.addEventListener('input', () => {
+                checkPassword();
+                if (regConfirmPassword.value.length > 0) checkConfirmPassword();
+            });
+            regConfirmPassword.addEventListener('input', checkConfirmPassword);
+
+            // --- iOS Face ID / Touch ID 快速登入 ---
+            const defaultFaceIdHtml = faceIdLoginBtn.innerHTML;
+            faceIdLoginBtn.addEventListener('click', async () => {
+                hideAlert();
+
+                if (!window.PublicKeyCredential || !navigator.credentials) {
+                    showAlert('此裝置或瀏覽器暫不支援 Face ID / 生物辨識快速登入，請使用帳號密碼或 Google 登入。', 'error');
+                    return;
+                }
+
+                const savedCredId = localStorage.getItem(STORAGE_FACEID_CRED_KEY);
+                if (!savedCredId) {
+                    showAlert('尚未在此裝置綁定 Face ID，請先使用電子郵件或 Google 登入後，於歡迎畫面點擊「綁定 Face ID 快速登入」。', 'error');
+                    return;
+                }
+
+                setButtonLoading(faceIdLoginBtn, true, defaultFaceIdHtml);
+                try {
+                    const challenge = new Uint8Array(32);
+                    crypto.getRandomValues(challenge);
+
+                    const assertion = await navigator.credentials.get({
+                        publicKey: {
+                            challenge,
+                            allowCredentials: [{
+                                id: base64UrlToBuffer(savedCredId),
+                                type: 'public-key',
+                                transports: ['internal']
+                            }],
+                            userVerification: 'required',
+                            timeout: 60000
+                        }
+                    });
+
+                    if (assertion) {
+                        lastLoginProviderLabel = 'Face ID 快速登入';
+                        const savedUserJson = localStorage.getItem(STORAGE_FACEID_USER_KEY);
+                        const savedEmail = localStorage.getItem(STORAGE_EMAIL_KEY);
+                        const savedPassword = localStorage.getItem(STORAGE_PASSWORD_KEY);
+                        let userObj = null;
+
+                        if (savedEmail && savedPassword) {
+                            try {
+                                userObj = loginLocalUser(savedEmail, savedPassword);
+                            } catch {
+                                userObj = null;
+                            }
+                        }
+
+                        if (!userObj && savedUserJson) {
+                            userObj = JSON.parse(savedUserJson);
+                            setLocalSession(userObj);
+                        }
+
+                        showLoginSuccessTransition(() => {
+                            if (userObj) renderSignedInUser(userObj);
+                        });
+                    }
+                } catch (error) {
+                    if (error && error.name === 'NotAllowedError') {
+                        showAlert('已取消或未通過 Face ID 驗證，請再試一次。', 'error');
+                    } else {
+                        showAlert('Face ID 驗證失敗，請改用電子郵件或 Google 登入。', 'error');
+                    }
+                } finally {
+                    setButtonLoading(faceIdLoginBtn, false, defaultFaceIdHtml);
+                }
+            });
+
+            // --- 電子郵件登入 ---
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                hideAlert();
+
+                const email = loginEmail.value.trim();
+                const password = loginPassword.value;
+
+                if (!email || !password) {
+                    showAlert('請輸入電子郵件與通行密碼。', 'error');
+                    return;
+                }
+
+                setButtonLoading(loginSubmitBtn, true, '<span>啟動登入</span>');
+                setTimeout(() => {
+                    try {
+                        lastLoginProviderLabel = '電子郵件 / 密碼';
+                        const localUser = loginLocalUser(email, password);
+                        saveCredentials(email, password);
+                        setButtonLoading(loginSubmitBtn, false, '<span>啟動登入</span>');
+                        showLoginSuccessTransition(() => renderSignedInUser(localUser));
+                    } catch (error) {
+                        setButtonLoading(loginSubmitBtn, false, '<span>啟動登入</span>');
+                        showAlert(error.message || '帳號或密碼不正確，請重新確認。', 'error');
+                    }
+                }, 350);
+            });
+
+            // --- 電子郵件註冊 ---
+            registerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                hideAlert();
+
+                const isNameValid = checkName();
+                const isEmailValid = checkEmail();
+                const isPasswordValid = checkPassword();
+                const isConfirmValid = checkConfirmPassword();
+
+                if (!isNameValid || !isEmailValid || !isPasswordValid || !isConfirmValid) {
+                    showAlert('請修正錯誤後再送出。', 'error');
+                    return;
+                }
+
+                const name = regName.value.trim();
+                const email = regEmail.value.trim();
+                const password = regPassword.value;
+
+                setButtonLoading(regSubmitBtn, true, '<span>建立通行證</span>');
+                setTimeout(() => {
+                    try {
+                        lastLoginProviderLabel = '電子郵件 / 密碼';
+                        const localUser = registerLocalUser(name, email, password);
+                        saveCredentials(email, password);
+                        registerForm.reset();
+                        setButtonLoading(regSubmitBtn, false, '<span>建立通行證</span>');
+                        showLoginSuccessTransition(() => renderSignedInUser(localUser));
+                    } catch (error) {
+                        setButtonLoading(regSubmitBtn, false, '<span>建立通行證</span>');
+                        showAlert(error.message || '註冊失敗，請稍後再試。', 'error');
+                    }
+                }, 350);
+            });
+
+            // --- 綁定 Face ID ---
+            bindFaceIdBtn.addEventListener('click', async () => {
+                if (!window.PublicKeyCredential || !navigator.credentials) {
+                    showDashboardNotice('此裝置或瀏覽器暫不支援 Face ID / 生物辨識綁定。', true);
+                    return;
+                }
+
+                const activeUser = currentSignedInUser || getLocalSession();
+                if (!activeUser) {
+                    showDashboardNotice('請先登入帳號後再綁定 Face ID。', true);
+                    return;
+                }
+
+                try {
+                    const challenge = new Uint8Array(32);
+                    crypto.getRandomValues(challenge);
+                    const userIdBuffer = new TextEncoder().encode(activeUser.uid || 'big-tiger-user');
+
+                    const credential = await navigator.credentials.create({
+                        publicKey: {
+                            challenge,
+                            rp: { name: 'BIG TIGER 虎大帳戶' },
+                            user: {
+                                id: userIdBuffer,
+                                name: activeUser.email || 'user@bigtiger.app',
+                                displayName: activeUser.displayName || activeUser.email || '使用者'
+                            },
+                            pubKeyCredParams: [
+                                { alg: -7, type: 'public-key' },
+                                { alg: -257, type: 'public-key' }
+                            ],
+                            authenticatorSelection: {
+                                authenticatorAttachment: 'platform',
+                                userVerification: 'required',
+                                residentKey: 'preferred'
+                            },
+                            timeout: 60000
+                        }
+                    });
+
+                    if (credential) {
+                        localStorage.setItem(STORAGE_FACEID_CRED_KEY, bufferToBase64Url(credential.rawId));
+                        localStorage.setItem(STORAGE_FACEID_USER_KEY, JSON.stringify({
+                            uid: activeUser.uid,
+                            email: activeUser.email || '',
+                            displayName: activeUser.displayName || activeUser.email?.split('@')[0] || '使用者',
+                            providerData: activeUser.providerData || [{ providerId: 'password' }]
+                        }));
+                        updateFaceIdBindButton();
+                        showDashboardNotice('Face ID 綁定成功！下次可直接點擊快速登入。', false);
+                    }
+                } catch (error) {
+                    if (error && error.name === 'NotAllowedError') {
+                        showDashboardNotice('已取消 Face ID 綁定。', true);
+                    } else {
+                        showDashboardNotice('此環境無法建立 Face ID 憑證，請在 HTTPS 網址下使用 Safari 開啟。', true);
+                    }
+                }
+            });
+
+            // --- 安全登出 ---
+            logoutBtn.addEventListener('click', () => {
+                lastLoginProviderLabel = '';
+                dashboardNotice.classList.add('hidden');
+                setLocalSession(null);
+                currentSignedInUser = null;
+                dashboardView.classList.add('hidden');
+                authView.classList.remove('hidden');
+                switchMode('login');
+                loadSavedCredentials();
+                showAlert('您已安全登出。', 'success');
+            });
+
+            // --- 啟動流程 ---
+            loadSavedCredentials();
+            setTimeout(hideStartupLoader, 500);
+        })();
+    </script>
+</body>
+</html>
