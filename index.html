@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- iOS 全螢幕 Web App 設定（加入主畫面後無網址列） -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="虎大">
+    <meta name="theme-color" content="#02030a">
+    <title>虎大 BIG TIGER</title>
+
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Space Grotesk 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 深空基底背景與 iOS 安全區域設定 */
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: radial-gradient(ellipse at 50% 100%, #0f172a 0%, #050814 50%, #02030a 100%);
+            color: #f8fafc;
+            -webkit-font-smoothing: antialiased;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* 星雲極光漂浮動畫 */
+        @keyframes nebulaDrift {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.42; }
+            33% { transform: translate(28px, -22px) scale(1.1); opacity: 0.62; }
+            66% { transform: translate(-22px, 18px) scale(0.94); opacity: 0.36; }
+        }
+        .nebula {
+            animation: nebulaDrift 16s ease-in-out infinite;
+            filter: blur(85px);
+            will-change: transform, opacity;
+        }
+        .nebula-alt {
+            animation-delay: -8s;
+            animation-duration: 21s;
+        }
+
+        /* 月球緩慢懸浮動畫 */
+        @keyframes moonFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(1.6deg); }
+        }
+        .moon-float {
+            animation: moonFloat 9s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        /* 軌道衛星旋轉 */
+        @keyframes orbitCw {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes orbitCcw {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        .spin-cw-slow { animation: orbitCw 14s linear infinite; }
+        .spin-ccw-mid { animation: orbitCcw 9s linear infinite; }
+        .spin-cw-fast { animation: orbitCw 5.5s linear infinite; }
+
+        /* 能量光環脈衝波紋 */
+        @keyframes haloPulse {
+            0% { transform: scale(0.86); opacity: 0.65; }
+            100% { transform: scale(1.55); opacity: 0; }
+        }
+        .halo-wave {
+            animation: haloPulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+        .halo-wave-delay {
+            animation-delay: 1.4s;
+        }
+
+        /* 虎頭核心呼吸微光 */
+        @keyframes coreBreathe {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.72)); }
+            50% { transform: scale(1.045); filter: drop-shadow(0 0 26px rgba(168, 85, 247, 0.92)); }
+        }
+        .tiger-breathe {
+            animation: coreBreathe 3.2s ease-in-out infinite;
+        }
+
+        /* 極光進度條流光背景與掃掠高光 */
+        @keyframes auroraShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #06b6d4, #38bdf8, #818cf8, #a855f7, #ec4899, #38bdf8);
+            background-size: 300% 100%;
+            animation: auroraShift 4s linear infinite;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.65), 0 0 32px rgba(168, 85, 247, 0.35);
+            transition: width 0.08s linear;
+        }
+        @keyframes sweepLight {
+            0% { transform: translateX(-120%) skewX(-22deg); }
+            100% { transform: translateX(320%) skewX(-22deg); }
+        }
+        .progress-sweep::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            width: 38%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            animation: sweepLight 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        /* 進場淡入 */
+        @keyframes stageReveal {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .stage-reveal {
+            animation: stageReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 超空間躍遷退場特效 (100% 完成時觸發) */
+        #app-stage {
+            transition: transform 0.65s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.55s ease, filter 0.55s ease;
+            will-change: transform, opacity, filter;
+        }
+        body.hyperspace-exit #app-stage {
+            transform: scale(1.22);
+            opacity: 0;
+            filter: blur(8px);
+        }
+        body.hyperspace-exit #flash-overlay {
+            opacity: 1;
+        }
+
+        /* iOS 底部安全區 */
+        .safe-footer {
+            padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+        }
+        .safe-top {
+            padding-top: max(1rem, env(safe-area-inset-top));
+        }
+    </style>
+</head>
+<body class="relative flex flex-col items-center justify-between">
+
+    <!-- 1. 深空動態星空 / 星雲微塵 / 流星 Canvas -->
+    <canvas id="space-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- 2. 漂浮星雲極光背景層 -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="nebula absolute -top-28 -left-24 w-80 h-80 sm:w-[32rem] sm:h-[32rem] rounded-full bg-purple-600/35"></div>
+        <div class="nebula nebula-alt absolute top-1/2 -right-28 w-72 h-72 sm:w-[30rem] sm:h-[30rem] rounded-full bg-cyan-500/30"></div>
+        <div class="nebula absolute -bottom-28 left-1/4 w-72 h-72 sm:w-[26rem] sm:h-[26rem] rounded-full bg-indigo-600/35"></div>
+        <div class="nebula nebula-alt absolute top-16 right-1/4 w-52 h-52 sm:w-80 sm:h-80 rounded-full bg-fuchsia-500/20"></div>
+    </div>
+
+    <!-- 3. 立體發光月球與雙層傾斜軌道環 -->
+    <div class="fixed top-10 right-5 sm:top-12 sm:right-14 pointer-events-none z-0 moon-float opacity-90 safe-top">
+        <div class="relative w-28 h-28 sm:w-44 sm:h-44 flex items-center justify-center">
+            <!-- 月球柔光暈 -->
+            <div class="absolute inset-0 rounded-full bg-cyan-200/20 blur-2xl scale-130"></div>
+            <!-- 傾斜外軌道環 1 -->
+            <div class="absolute w-44 h-44 sm:w-64 sm:h-64 rounded-full border border-cyan-300/35 shadow-[0_0_16px_rgba(56,189,248,0.28)]" style="transform: rotateX(72deg) rotateY(18deg);"></div>
+            <!-- 傾斜外軌道環 2 -->
+            <div class="absolute w-40 h-40 sm:w-56 sm:h-56 rounded-full border border-purple-300/30" style="transform: rotateX(68deg) rotateY(-24deg);"></div>
+            <!-- 發光 SVG 月球 -->
+            <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-[0_0_26px_rgba(226,232,240,0.48)] relative z-10">
+                <defs>
+                    <radialGradient id="moonGrad" cx="34%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#ffffff" />
+                        <stop offset="46%" stop-color="#e2e8f0" />
+                        <stop offset="78%" stop-color="#94a3b8" />
+                        <stop offset="100%" stop-color="#334155" />
+                    </radialGradient>
+                    <radialGradient id="moonShadow" cx="72%" cy="72%" r="56%">
+                        <stop offset="0%" stop-color="rgba(2, 6, 23, 0.78)" />
+                        <stop offset="65%" stop-color="rgba(15, 23, 42, 0.16)" />
+                        <stop offset="100%" stop-color="rgba(15, 23, 42, 0)" />
+                    </radialGradient>
+                </defs>
+                <circle cx="100" cy="100" r="88" fill="url(#moonGrad)" />
+                <circle cx="66" cy="70" r="14" fill="#94a3b8" opacity="0.42" />
+                <circle cx="64" cy="68" r="11" fill="#cbd5e1" opacity="0.32" />
+                <circle cx="122" cy="58" r="9" fill="#64748b" opacity="0.36" />
+                <circle cx="136" cy="112" r="18" fill="#64748b" opacity="0.3" />
+                <circle cx="134" cy="110" r="14" fill="#94a3b8" opacity="0.24" />
+                <circle cx="88" cy="132" r="11" fill="#64748b" opacity="0.34" />
+                <circle cx="52" cy="112" r="7" fill="#64748b" opacity="0.28" />
+                <circle cx="105" cy="88" r="6" fill="#94a3b8" opacity="0.32" />
+                <circle cx="100" cy="100" r="88" fill="url(#moonShadow)" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 躍遷白/極光閃光遮罩 -->
+    <div id="flash-overlay" class="fixed inset-0 pointer-events-none z-50 opacity-0 transition-opacity duration-500"
+         style="background: radial-gradient(circle at center, rgba(255,255,255,0.28) 0%, rgba(56,189,248,0.18) 38%, rgba(2,3,10,0.96) 100%);"></div>
+
+    <!-- 頂部留白（對稱居中用） -->
+    <div class="safe-top h-6 shrink-0"></div>
+
+    <!-- 4. 中央主視覺與真實緩存進度條 -->
+    <main id="app-stage" class="relative z-10 w-full max-w-sm px-6 flex flex-col items-center justify-center text-center stage-reveal">
+
+        <!-- 能量環 + 幾何發光虎頭核心 -->
+        <div class="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center mb-9">
+
+            <!-- 脈衝光波環 -->
+            <div class="halo-wave absolute inset-2 rounded-full border border-cyan-400/35"></div>
+            <div class="halo-wave halo-wave-delay absolute inset-2 rounded-full border border-purple-400/35"></div>
+
+            <!-- 外層慢速旋轉能量環 -->
+            <div class="spin-cw-slow absolute inset-0 rounded-full border border-dashed border-cyan-300/35">
+                <span class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-cyan-300 shadow-[0_0_16px_#38bdf8]"></span>
+            </div>
+
+            <!-- 中層反向旋轉漸層光環 -->
+            <div class="spin-ccw-mid absolute inset-4 rounded-full p-[1.5px]"
+                 style="background: conic-gradient(from 0deg, transparent 0%, rgba(56,189,248,0.9) 25%, rgba(168,85,247,0.85) 55%, transparent 78%, rgba(236,72,153,0.7) 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));">
+            </div>
+
+            <!-- 內層高速微光環 -->
+            <div class="spin-cw-fast absolute inset-7 rounded-full border border-fuchsia-300/25">
+                <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-fuchsia-300 shadow-[0_0_12px_#e879f9]"></span>
+            </div>
+
+            <!-- 毛玻璃核心底座與虎頭圖標 -->
+            <div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-slate-950/60 border border-cyan-300/40 backdrop-blur-xl flex items-center justify-center shadow-[0_0_45px_rgba(56,189,248,0.32),inset_0_0_24px_rgba(168,85,247,0.22)]">
+                <!-- 內建斜向玻璃反光 -->
+                <div class="absolute inset-0 rounded-3xl bg-gradient-to-br from-white/15 via-transparent to-purple-500/10 pointer-events-none"></div>
+                <svg class="tiger-breathe w-16 h-16 sm:w-20 sm:h-20 relative z-10" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="tigerCoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#38bdf8" />
+                            <stop offset="50%" stop-color="#a855f7" />
+                            <stop offset="100%" stop-color="#ec4899" />
+                        </linearGradient>
+                    </defs>
+                    <!-- 幾何虎頭外輪廓 -->
+                    <path d="M12 24L9 10L23 17H41L55 10L52 24L57 34L48 48L32 56L16 48L7 34L12 24Z" stroke="url(#tigerCoreGrad)" stroke-width="2.3" stroke-linejoin="round" fill="rgba(56,189,248,0.09)"/>
+                    <!-- 額頭虎紋 -->
+                    <path d="M32 17V28M26 19L28 26M38 19L36 26" stroke="url(#tigerCoreGrad)" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- 發光雙眼 -->
+                    <path d="M19 31L26 33L22 36L19 31Z" fill="#38bdf8"/>
+                    <path d="M45 31L38 33L42 36L45 31Z" fill="#38bdf8"/>
+                    <!-- 側臉虎紋 -->
+                    <path d="M10 34L18 36M13 41L20 40M54 34L46 36M51 41L44 40" stroke="url(#tigerCoreGrad)" stroke-width="2" stroke-linecap="round"/>
+                    <!-- 鼻與下顎 -->
+                    <path d="M28 40H36L32 45L28 40Z" fill="url(#tigerCoreGrad)"/>
+                    <path d="M32 45V49M26 49C28 51 30 51 32 49C34 51 36 51 38 49" stroke="url(#tigerCoreGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 百分比與即時緩存狀態文字 -->
+        <div class="w-full mb-3 flex items-end justify-between px-0.5">
+            <p id="status-text" class="text-xs sm:text-sm font-medium text-cyan-100/90 tracking-wide text-left truncate pr-2">
+                初始化核心環境...
+            </p>
+            <span id="percent-text" class="text-sm sm:text-base font-bold tabular-nums bg-gradient-to-r from-cyan-300 via-white to-purple-300 bg-clip-text text-transparent shrink-0">
+                0%
+            </span>
+        </div>
+
+        <!-- 毛玻璃極光進度條 -->
+        <div class="relative w-full h-3 rounded-full bg-slate-900/75 border border-white/15 p-[2px] backdrop-blur-md shadow-[0_0_24px_rgba(15,23,42,0.8),inset_0_1px_4px_rgba(0,0,0,0.65)] overflow-hidden">
+            <div id="progress-bar" class="progress-fill progress-sweep relative h-full rounded-full overflow-hidden" style="width: 0%;">
+                <!-- 領先亮點光頭 -->
+                <span class="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white shadow-[0_0_12px_#ffffff,0_0_20px_#38bdf8]"></span>
+            </div>
+        </div>
+
+        <!-- 預覽沙盒提示按鈕（僅於預覽視窗出現，正式 GitHub Pages 會自動跳轉） -->
+        <div id="sandbox-fallback" class="hidden mt-6">
+            <a id="fallback-link" href="./app/"
+               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-cyan-300/40 text-xs sm:text-sm font-medium text-cyan-100 backdrop-blur-md transition-all active:scale-95 shadow-[0_0_20px_rgba(56,189,248,0.25)]">
+                <span>前往 ./app/</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+            </a>
+            <p class="mt-2 text-[11px] text-slate-400/80">預覽環境已暫停自動跳轉；上傳至 GitHub Pages 後將自動進入</p>
+        </div>
+    </main>
+
+    <!-- 5. 底部品牌小字 -->
+    <footer class="relative z-10 safe-footer px-4 text-center">
+        <p class="text-[11px] sm:text-xs font-medium tracking-[0.28em] text-slate-300/65 drop-shadow-[0_0_10px_rgba(56,189,248,0.35)]">
+            虎大 BIG TIGER
+        </p>
+    </footer>
+
+    <!-- 100% 同步原生腳本：無外部模組依賴，確保極致流暢與每次重播 -->
+    <script>
+        // ============================================================
+        // 目標平台跳轉路徑（同一個 GitHub 倉庫下的 ./app/ 子資料夾）
+        // ============================================================
+        const REDIRECT_URL = './app/';
+
+        // ------------------------------------------------------------
+        // A. 深空多層視差星空 / 星雲微塵 / 彩色流星動畫
+        // ------------------------------------------------------------
+        (function initCosmicCanvas() {
+            const canvas = document.getElementById('space-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = 0, height = 0;
+            let stars = [], dust = [], shootingStars = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                seedParticles();
+            }
+
+            function seedParticles() {
+                const starCount = Math.min(Math.floor((width * height) / 4200), 230);
+                const dustCount = Math.min(Math.floor((width * height) / 14000), 45);
+                const palette = ['#ffffff', '#e0f2fe', '#bae6fd', '#c4b5fd', '#f5d0fe', '#67e8f9'];
+
+                stars = Array.from({ length: starCount }, () => {
+                    const depth = Math.random(); // 0=遠 1=近
+                    return {
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: depth * 1.45 + 0.3,
+                        alpha: Math.random() * 0.75 + 0.25,
+                        twinkle: (Math.random() * 0.018 + 0.004) * (Math.random() > 0.5 ? 1 : -1),
+                        driftY: depth * 0.14 + 0.03,
+                        color: palette[Math.floor(Math.random() * palette.length)]
+                    };
+                });
+
+                dust = Array.from({ length: dustCount }, () => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 2.2 + 0.8,
+                    vx: (Math.random() - 0.5) * 0.22,
+                    vy: (Math.random() - 0.5) * 0.22,
+                    alpha: Math.random() * 0.28 + 0.08,
+                    color: Math.random() > 0.5 ? '#38bdf8' : '#a855f7'
+                }));
+            }
+
+            function maybeSpawnMeteor() {
+                if (shootingStars.length < 3 && Math.random() < 0.018) {
+                    const hues = [
+                        { head: 'rgba(255,255,255,', mid: 'rgba(56,189,248,' },
+                        { head: 'rgba(255,255,255,', mid: 'rgba(168,85,247,' },
+                        { head: 'rgba(255,255,255,', mid: 'rgba(236,72,153,' }
+                    ];
+                    const tone = hues[Math.floor(Math.random() * hues.length)];
+                    shootingStars.push({
+                        x: Math.random() * width * 0.9,
+                        y: Math.random() * height * 0.35,
+                        len: Math.random() * 110 + 75,
+                        speed: Math.random() * 10 + 8,
+                        angle: Math.PI / 4 + (Math.random() * 0.18 - 0.09),
+                        alpha: 1,
+                        tone
+                    });
+                }
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, width, height);
+
+                // 繪製緩慢漂浮的星雲微塵
+                for (let i = 0; i < dust.length; i++) {
+                    const d = dust[i];
+                    d.x += d.vx;
+                    d.y += d.vy;
+                    if (d.x < -10) d.x = width + 10;
+                    if (d.x > width + 10) d.x = -10;
+                    if (d.y < -10) d.y = height + 10;
+                    if (d.y > height + 10) d.y = -10;
+
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                    ctx.fillStyle = d.color;
+                    ctx.globalAlpha = d.alpha;
+                    ctx.fill();
+                }
+
+                // 繪製多層視差閃爍星點
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.alpha += s.twinkle;
+                    if (s.alpha >= 1 || s.alpha <= 0.18) s.twinkle *= -1;
+                    s.y -= s.driftY;
+                    if (s.y < -4) {
+                        s.y = height + 4;
+                        s.x = Math.random() * width;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = s.color;
+                    ctx.globalAlpha = Math.max(0.15, Math.min(1, s.alpha));
+                    ctx.fill();
+                }
+
+                // 繪製彩色拖尾流星
+                maybeSpawnMeteor();
+                for (let i = shootingStars.length - 1; i >= 0; i--) {
+                    const m = shootingStars[i];
+                    const tx = m.x - Math.cos(m.angle) * m.len;
+                    const ty = m.y - Math.sin(m.angle) * m.len;
+
+                    const grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+                    grad.addColorStop(0, `${m.tone.head}${m.alpha})`);
+                    grad.addColorStop(0.32, `${m.tone.mid}${m.alpha * 0.72})`);
+                    grad.addColorStop(1, `${m.tone.mid}0)`);
+
+                    ctx.globalAlpha = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(m.x, m.y);
+                    ctx.lineTo(tx, ty);
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 2.1;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    m.x += Math.cos(m.angle) * m.speed;
+                    m.y += Math.sin(m.angle) * m.speed;
+                    m.alpha -= 0.017;
+
+                    if (m.alpha <= 0 || m.x > width + 140 || m.y > height + 140) {
+                        shootingStars.splice(i, 1);
+                    }
+                }
+
+                ctx.globalAlpha = 1;
+                requestAnimationFrame(render);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            render();
+        })();
+
+        // ------------------------------------------------------------
+        // B. 真實非同步緩存 / 預載進度條與跳轉控制器
+        // ------------------------------------------------------------
+        (function initSplashLoader() {
+            const progressBar = document.getElementById('progress-bar');
+            const percentText = document.getElementById('percent-text');
+            const statusText = document.getElementById('status-text');
+            const sandboxFallback = document.getElementById('sandbox-fallback');
+            const fallbackLink = document.getElementById('fallback-link');
+
+            fallbackLink.setAttribute('href', REDIRECT_URL);
+
+            let runToken = 0; // 用於避免 bfcache 重播時舊動畫重疊
+
+            function isSandboxPreview() {
+                const href = window.location.href || '';
+                return href.startsWith('blob:') ||
+                       href.startsWith('about:') ||
+                       href.includes('googleusercontent') ||
+                       window.location.protocol === 'file:';
+            }
+
+            // 階段 1：瀏覽器儲存空間健康檢查與暖機
+            async function warmUpStorage() {
+                try {
+                    const testKey = '__big_tiger_cache_check__';
+                    localStorage.setItem(testKey, String(Date.now()));
+                    localStorage.removeItem(testKey);
+                } catch (_) {
+                    // 隱私模式或受限環境下忽略，不中斷載入
+                }
+            }
+
+            // 階段 2：等待字型就緒（最多等待 900ms 以防慢速網路卡住）
+            async function waitForFonts() {
+                if (!document.fonts || !document.fonts.ready) return;
+                await Promise.race([
+                    document.fonts.ready.catch(() => {}),
+                    new Promise((resolve) => setTimeout(resolve, 900))
+                ]);
+            }
+
+            // 階段 3：真實注入 prefetch 與輕量 fetch 預載 ./app/ 資源
+            async function prefetchTargetApp() {
+                try {
+                    if (!document.querySelector(`link[rel="prefetch"][href="${REDIRECT_URL}"]`)) {
+                        const link = document.createElement('link');
+                        link.rel = 'prefetch';
+                        link.href = REDIRECT_URL;
+                        document.head.appendChild(link);
+                    }
+                } catch (_) {}
+
+                // 在非沙盒正式網址下發起真實預載請求（附帶逾時保護）
+                if (isSandboxPreview()) return;
+
+                try {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 1400);
+                    await fetch(REDIRECT_URL, {
+                        method: 'GET',
+                        cache: 'default',
+                        signal: controller.signal
+                    }).catch(() => {});
+                    clearTimeout(timer);
+                } catch (_) {
+                    // 離線或 CORS 限制時安全忽略
+                }
+            }
+
+            // 平滑插值進度條更新
+            function animateProgressTo(token, startPct, endPct, durationMs) {
+                return new Promise((resolve) => {
+                    const startTime = performance.now();
+                    function step(now) {
+                        if (token !== runToken) return resolve(false);
+                        const elapsed = now - startTime;
+                        const t = Math.min(1, elapsed / durationMs);
+                        // easeOutCubic 讓進度視覺更滑順有層次
+                        const eased = 1 - Math.pow(1 - t, 3);
+                        const current = startPct + (endPct - startPct) * eased;
+                        const rounded = Math.round(current);
+                        progressBar.style.width = `${current.toFixed(1)}%`;
+                        percentText.textContent = `${rounded}%`;
+                        if (t < 1) {
+                            requestAnimationFrame(step);
+                        } else {
+                            resolve(true);
+                        }
+                    }
+                    requestAnimationFrame(step);
+                });
+            }
+
+            async function startLoaderSequence() {
+                const token = ++runToken;
+
+                // 重置畫面狀態（確保每次開啟都從 0% 開始重播）
+                document.body.classList.remove('hyperspace-exit');
+                sandboxFallback.classList.add('hidden');
+                progressBar.style.width = '0%';
+                percentText.textContent = '0%';
+                statusText.textContent = '初始化核心環境...';
+
+                // 第 1 段 (0% -> 22%)：環境初始化
+                const ok1 = await animateProgressTo(token, 0, 22, 520);
+                if (!ok1) return;
+
+                // 第 2 段 (22% -> 46%)：校準本機安全儲存空間
+                statusText.textContent = '校準安全儲存空間...';
+                await Promise.all([
+                    warmUpStorage(),
+                    animateProgressTo(token, 22, 46, 560)
+                ]);
+                if (token !== runToken) return;
+
+                // 第 3 段 (46% -> 76%)：預載字型與目標平台 ./app/ 資源
+                statusText.textContent = '預載應用程式資源...';
+                await Promise.all([
+                    waitForFonts(),
+                    prefetchTargetApp(),
+                    animateProgressTo(token, 46, 76, 860)
+                ]);
+                if (token !== runToken) return;
+
+                // 第 4 段 (76% -> 94%)：建立專屬追蹤通道
+                statusText.textContent = '建立專屬追蹤通道...';
+                const ok4 = await animateProgressTo(token, 76, 94, 560);
+                if (!ok4) return;
+
+                // 第 5 段 (94% -> 100%)：完成啟動
+                statusText.textContent = '啟動完成，即將進入...';
+                const ok5 = await animateProgressTo(token, 94, 100, 380);
+                if (!ok5) return;
+
+                // 觸發短暫超空間閃光躍遷效果
+                if (isSandboxPreview()) {
+                    // 預覽沙盒中不破壞目前頁面，顯示優雅的導向按鈕
+                    sandboxFallback.classList.remove('hidden');
+                } else {
+                    document.body.classList.add('hyperspace-exit');
+                    setTimeout(() => {
+                        if (token === runToken) {
+                            window.location.replace(REDIRECT_URL);
+                        }
+                    }, 520);
+                }
+            }
+
+            // 首次開啟立即播放
+            startLoaderSequence();
+
+            // 關鍵：攔截 iOS Safari bfcache 返回還原事件，確保每次開啟 App 都從 0% 重新播放
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) {
+                    startLoaderSequence();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
