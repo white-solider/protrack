@@ -602,7 +602,8 @@
                     document.body.classList.add('hyperspace-exit');
                     setTimeout(() => {
                         if (token === runToken) {
-                            window.location.replace(REDIRECT_URL);
+                            // 加上時間戳記並保留歷史紀錄，避免 iOS 讀到舊快取或略過載入動畫
+                            window.location.href = REDIRECT_URL + '?t=' + Date.now();
                         }
                     }, 520);
                 }
